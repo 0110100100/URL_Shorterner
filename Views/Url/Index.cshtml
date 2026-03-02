@@ -1,0 +1,83 @@
+@model IEnumerable<UrlMapping>
+
+@{
+    ViewData["Title"] = "URL Shortener";
+}
+
+<div class="container mt-4">
+    <h2>Сокращение URL</h2>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <form method="post" action="/Url/Create" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="longUrl" class="form-control" placeholder="Введите длинный URL..." />
+            <button type="submit" class="btn btn-primary">Сократить</button>
+        </div>
+    </form>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Длинный URL</th>
+                <th>Сокращённый URL</th>
+                <th>Дата создания</th>
+                <th>Переходов</th>
+                <th>Управление</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr id="row-@item.Id">
+                    <td>
+                        <span id="text-@item.Id">@item.LongUrl</span>
+                        <input id="input-@item.Id" type="text" class="form-control d-none" value="@item.LongUrl" />
+                    </td>
+                    <td>
+                        <a href="/@item.ShortCode" target="_blank">/@item.ShortCode</a>
+                    </td>
+                    <td>@item.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@item.ClickCount</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" onclick="startEdit(@item.Id)">Редактировать</button>
+
+                        <button id="save-@item.Id" class="btn btn-sm btn-success d-none" onclick="saveEdit(@item.Id)">Сохранить</button>
+
+                        <form method="post" action="/Url/Delete/@item.Id" style="display:inline">
+                            <button type="submit" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Удалить запись?')">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        function startEdit(id) {
+            // Прячем текст, показываем input и кнопку сохранить
+            document.getElementById('text-' + id).classList.add('d-none');
+            document.getElementById('input-' + id).classList.remove('d-none');
+            document.getElementById('save-' + id).classList.remove('d-none');
+        }
+
+        function saveEdit(id) {
+            const newUrl = document.getElementById('input-' + id).value;
+            
+            // Отправляем форму через fetch чтобы не перезагружать страницу
+            fetch('/Url/Edit/' + id, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'longUrl=' + encodeURIComponent(newUrl)
+            }).then(response => {
+                if (response.ok) window.location.reload();
+            });
+        }
+    </script>
+}
